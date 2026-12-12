@@ -8,3 +8,6 @@ pub mod  activation;
 
 pub mod mlp;
 pub use mlp::MLP;
+
+pub mod embedding;
+pub use embedding::Embedding;
