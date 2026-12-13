@@ -11,3 +11,6 @@ pub use mlp::MLP;
 
 pub mod embedding;
 pub use embedding::Embedding;
+
+pub mod attention;
+pub use attention::Attention;

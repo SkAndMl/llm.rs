@@ -45,10 +45,18 @@ impl Linear {
 
                 out[i * self.out_features + j] = acc;
             }
-        }
-        
+        } 
         out
     }
+
+    pub fn in_features(&self) -> usize {
+        self.in_features
+    }
+
+    pub fn out_features(&self) -> usize {
+        self.out_features
+    }
+
 }
 
 #[cfg(test)]
