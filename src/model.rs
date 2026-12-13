@@ -1,0 +1,121 @@
+use std::error::Error;
+
+use crate::{nn::{Attention, Block, Embedding, LayerNorm, Linear, MLP}, safetensors::{SafeTensors, transpose}};
+
+type Res<T> = Result<T, Box<dyn Error>>;
+
+pub struct Config {
+    pub n_layer: usize,
+    pub n_head: usize,
+    pub d: usize,
+    pub vocab: usize,
+    pub n_ctx: usize
+}
+
+impl Config {
+    pub fn gpt2_small() -> Self {
+        Config { n_layer:12, n_head: 12, d: 768, vocab: 50257, n_ctx: 1024 }
+    }
+}
+
+pub struct  Gpt2 {
+    cfg: Config,
+    wte: Embedding,
+    wpe: Embedding,
+    blocks: Vec<Block>,
+    ln_f: LayerNorm
+}
+
+impl Gpt2 {
+    pub fn load(path: &str, cfg: Config) -> Res<Self> {
+        let st = SafeTensors::load(path)?;
+        let d = cfg.d;
+
+        let tensor = |name: &str| -> Res<Vec<f32>> {Ok(st.get(name)?.0)};
+        
+        let conv1d = |prefix: &str, in_features: usize, out_features: usize| -> Res<Linear> {
+            let w = transpose(&tensor(&format!("{prefix}.weight"))?, in_features, out_features);
+            let b = tensor(&format!("{prefix}.bias"))?;        
+            let linear = Linear::from_weights(w, Some(b), in_features, out_features);
+    
+            Ok(linear)
+        };
+
+        let layer_norm = |prefix: &str| -> Res<LayerNorm> {
+            Ok(LayerNorm::from_weights(
+                tensor(&format!("{prefix}.weight"))?,
+                tensor(&format!("{prefix}.bias"))?,
+                d,
+                1e-5,
+            ))
+        };
+
+        let mut blocks = Vec::with_capacity(cfg.n_layer);
+        for i in 0..cfg.n_layer {
+            let p = format!("h.{i}");
+            let attn = Attention::new(
+                conv1d(&format!("{p}.attn.c_attn"), d, 3 * d)?,
+                conv1d(&format!("{p}.attn.c_proj"), d, d)?,
+                cfg.n_head,
+            );
+            let mlp = MLP::new(
+                conv1d(&format!("{p}.mlp.c_fc"), d, 4 * d)?,
+                conv1d(&format!("{p}.mlp.c_proj"), 4 * d, d)?,
+            );
+
+            blocks.push(Block::new(
+                layer_norm(&format!("{p}.ln_1"))?, attn,
+                layer_norm(&format!("{p}.ln_2"))?, mlp,
+            ));
+        }
+
+        let wte = Embedding::new(cfg.vocab, d, tensor("wte.weight")?);
+        let wpe = Embedding::new(cfg.n_ctx, d, tensor("wpe.weight")?);
+        let ln_f = layer_norm("ln_f")?;
+
+        Ok(Gpt2 {cfg, wte, wpe, blocks, ln_f})
+    }
+}
+
+impl Gpt2 {
+    pub fn forward(&self, ids: &[u32]) -> Vec<f32> {
+        let n = ids.len();
+        let d = self.cfg.d;
+
+        assert!(n > 0 && n <= self.cfg.n_ctx);
+
+        let positions: Vec<u32> = (0..n).map(|i| i as u32).collect();
+
+        let tok_emb = self.wte.forward(ids);
+        let pos_emb = self.wpe.forward(&positions);
+
+        let mut x = tok_emb
+                            .iter()
+                            .zip(pos_emb)
+                            .map(|(x, y)| {
+                                x + y
+                            })
+                            .collect::<Vec<f32>>();
+        
+        for block in &self.blocks {
+            block.forward(&mut x, n);
+        }
+
+        self.ln_f.forward(&mut x);
+
+        let last_token = &x[(n - 1) * d..];
+        let mut logits = vec![0.0f32; self.cfg.vocab];
+
+        let linear_weights = self.wte.weights();
+
+        for i in 0..self.cfg.vocab {
+            let weight_i = &linear_weights[i * d..(i+1) * d];   
+            logits[i] = last_token
+                        .iter()
+                        .zip(weight_i.iter()) 
+                        .map(|(x, y)| x * y) 
+                        .sum();       
+        }
+        logits
+    }
+}

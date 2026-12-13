@@ -24,6 +24,11 @@ impl Embedding {
 
         embeddings
     }
+
+    pub fn weights(&self) -> &[f32] {
+        &self.weight
+    }
+
 }
 
 #[cfg(test)]
