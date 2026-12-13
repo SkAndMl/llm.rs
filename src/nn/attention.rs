@@ -1,4 +1,4 @@
-use crate::nn::{Linear, activation::softmax};
+use crate::nn::{Linear, activation::softmax, ops::dot};
 
 pub struct Attention {
     c_attn: Linear,
@@ -37,11 +37,7 @@ impl Attention {
                 let q = head_slice(&qkv, i, 0, h, d, hd);
                 for j in 0..=i {
                     let k = head_slice(&qkv, j, 1, h, d, hd);
-                    scores[j] = q
-                                .iter()
-                                .zip(k.iter())
-                                .map(|(x, y)| x * y)
-                                .sum::<f32>() * scale;
+                    scores[j] = dot(q, k) * scale;
                 }
                 softmax(&mut scores[..=i]);
 

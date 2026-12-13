@@ -1,3 +1,5 @@
+use crate::nn::ops::dot;
+
 pub struct Linear {
     in_features: usize,
     out_features: usize,
@@ -33,11 +35,7 @@ impl Linear {
                 let w_row_start = j * self.in_features;
                 let w_row_end = w_row_start + self.in_features;
                 let w_row = &self.weights[w_row_start..w_row_end];
-                let mut acc = x_row
-                                        .iter()
-                                        .zip(w_row.iter())
-                                        .map(|(x, w)| x * w)
-                                        .sum();
+                let mut acc = dot(x_row, w_row);
                 
                 if let Some(bias) = &self.bias {
                     acc += bias[j];

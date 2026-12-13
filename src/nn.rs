@@ -17,3 +17,5 @@ pub use attention::Attention;
 
 pub mod block;
 pub use block::Block;
+
+pub mod ops;
