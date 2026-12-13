@@ -118,4 +118,31 @@ impl Gpt2 {
         }
         logits
     }
+
+    pub fn generate(&self, ids: &mut Vec<u32>, max_new_tokens: usize) -> Vec<u32> {
+        let in_tokens = ids.len();
+        for _ in 0..max_new_tokens {
+            let t = std::time::Instant::now();
+            let logits = self.forward(ids);
+            eprintln!("n={:4}  {:.1} ms", ids.len(), t.elapsed().as_secs_f64() * 1000.0);
+            let (next_token, _) = logits
+                                            .iter()
+                                            .enumerate()
+                                            .fold((0, f32::NEG_INFINITY), |(bi, bv), (i, &v)| {
+                                                if v > bv {
+                                                    (i, v)
+                                                } else {
+                                                    (bi, bv)
+                                                }
+                                            });
+            ids.push(next_token as u32);    
+
+            if next_token == 50256 || ids.len() == self.cfg.n_ctx {
+                break;
+            }
+        }
+
+        ids[in_tokens..].to_vec()
+    }
+
 }
