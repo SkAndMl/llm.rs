@@ -14,3 +14,6 @@ pub use embedding::Embedding;
 
 pub mod attention;
 pub use attention::Attention;
+
+pub mod block;
+pub use block::Block;
