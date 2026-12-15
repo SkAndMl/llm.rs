@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use crate::{kvcache::KVCache, nn::{Attention, Block, Embedding, LayerNorm, Linear, MLP}, safetensors::{SafeTensors, transpose}};
+use crate::{kvcache::KVCache, nn::{Attention, Block, Embedding, LayerNorm, Linear, MLP, ops::dot}, safetensors::{SafeTensors, transpose}};
 
 type Res<T> = Result<T, Box<dyn Error>>;
 
@@ -110,13 +110,12 @@ impl Gpt2 {
         let linear_weights = self.wte.weights();
 
         for i in 0..self.cfg.vocab {
-            let weight_i = &linear_weights[i * d..(i+1) * d];   
-            logits[i] = last_token
-                        .iter()
-                        .zip(weight_i.iter()) 
-                        .map(|(x, y)| x * y) 
-                        .sum();       
+            let weight_i = &linear_weights[i * d..(i+1) * d];
+            logits[i] = dot(last_token, weight_i);
         }
+
+        cache.update_len(n_new);
+
         logits
     }
 
@@ -133,7 +132,6 @@ impl Gpt2 {
                                         (bi, bv)
                                     }
                                 });
-        cache.update_len(ids.len());
         ids.push(next_token as u32);
         
         if next_token == 50256 || ids.len() == self.cfg.n_ctx {
@@ -155,7 +153,6 @@ impl Gpt2 {
                                                     (bi, bv)
                                                 }
                                             });
-            cache.update_len(1);
             ids.push(next_token as u32);    
 
             if next_token == 50256 || ids.len() == self.cfg.n_ctx {
