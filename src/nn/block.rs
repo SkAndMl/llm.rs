@@ -1,4 +1,4 @@
-use crate::nn::{Attention, LayerNorm, MLP};
+use crate::{kvcache::LayerCache, nn::{Attention, LayerNorm, MLP}};
 
 pub struct Block {
     ln_1: LayerNorm,
@@ -12,11 +12,11 @@ impl Block {
         Block { ln_1, attn, ln_2, mlp }
     }
 
-    pub fn forward(&self, x: &mut [f32], n_tokens: usize) {
+    pub fn forward(&self, x: &mut [f32], n_new: usize, cache: &mut LayerCache, start: usize) {
         let mut h = x.to_vec();
         self.ln_1.forward(&mut h);
 
-        let attn_out = self.attn.forward(&h, n_tokens);
+        let attn_out = self.attn.forward(&h, n_new, cache, start);
         x
         .iter_mut()
         .zip(attn_out.iter()) 
@@ -27,7 +27,7 @@ impl Block {
         let mut h = x.to_vec();
         self.ln_2.forward(&mut h);
         
-        let mlp_out = self.mlp.forward(&h, n_tokens);
+        let mlp_out = self.mlp.forward(&h, n_new);
         x
         .iter_mut()
         .zip(mlp_out.iter())
@@ -77,14 +77,16 @@ mod tests {
     fn residual_identity_when_projections_are_zero() {
         let mut x = input();
         let before = x.clone();
-        block(true).forward(&mut x, N);
+        let mut cache = crate::kvcache::KVCache::new(1, N, D);
+        block(true).forward(&mut x, N, &mut cache.layers[0], 0);
         assert_eq!(x, before, "zeroed sublayers must leave the residual stream untouched");
     }
 
     #[test]
     fn block_matches_reference() {
         let mut x = input();
-        block(false).forward(&mut x, N);
+        let mut cache = crate::kvcache::KVCache::new(1, N, D);
+        block(false).forward(&mut x, N, &mut cache.layers[0], 0);
         let expected = [ 0.706812,  0.721337,  1.354260,  0.015506,
                         -0.492785, -1.026660, -0.733032, -0.019868,
                          0.547989,  0.871087,  0.923289,  1.211750];

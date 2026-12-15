@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use crate::{nn::{Attention, Block, Embedding, LayerNorm, Linear, MLP}, safetensors::{SafeTensors, transpose}};
+use crate::{kvcache::KVCache, nn::{Attention, Block, Embedding, LayerNorm, Linear, MLP}, safetensors::{SafeTensors, transpose}};
 
 type Res<T> = Result<T, Box<dyn Error>>;
 
@@ -78,13 +78,14 @@ impl Gpt2 {
 }
 
 impl Gpt2 {
-    pub fn forward(&self, ids: &[u32]) -> Vec<f32> {
-        let n = ids.len();
+    pub fn forward(&self, ids: &[u32], cache: &mut KVCache) -> Vec<f32> {
+        let n_new = ids.len();
+        let start = cache.len ;
         let d = self.cfg.d;
 
-        assert!(n > 0 && n <= self.cfg.n_ctx);
+        assert!(n_new > 0 && n_new + start <= self.cfg.n_ctx);
 
-        let positions: Vec<u32> = (0..n).map(|i| i as u32).collect();
+        let positions: Vec<u32> = (start..start + n_new).map(|i| i as u32).collect();
 
         let tok_emb = self.wte.forward(ids);
         let pos_emb = self.wpe.forward(&positions);
@@ -97,13 +98,13 @@ impl Gpt2 {
                             })
                             .collect::<Vec<f32>>();
         
-        for block in &self.blocks {
-            block.forward(&mut x, n);
+        for (i, block) in self.blocks.iter().enumerate() {
+            block.forward(&mut x, n_new, &mut cache.layers[i], start);
         }
 
         self.ln_f.forward(&mut x);
 
-        let last_token = &x[(n - 1) * d..];
+        let last_token = &x[(n_new - 1) * d..];
         let mut logits = vec![0.0f32; self.cfg.vocab];
 
         let linear_weights = self.wte.weights();
@@ -119,11 +120,30 @@ impl Gpt2 {
         logits
     }
 
-    pub fn generate(&self, ids: &mut Vec<u32>, max_new_tokens: usize) -> Vec<u32> {
+    pub fn generate(&self, ids: &mut Vec<u32>, max_new_tokens: usize, cache: &mut KVCache) -> Vec<u32> {
         let in_tokens = ids.len();
-        for _ in 0..max_new_tokens {
+        let logits = self.forward(ids, cache);
+        let (next_token, _) = logits
+                                .iter()
+                                .enumerate()
+                                .fold((0, f32::NEG_INFINITY), |(bi, bv), (i, &v)| {
+                                    if v > bv {
+                                        (i, v)
+                                    } else {
+                                        (bi, bv)
+                                    }
+                                });
+        cache.update_len(ids.len());
+        ids.push(next_token as u32);
+        
+        if next_token == 50256 || ids.len() == self.cfg.n_ctx {
+                return ids[in_tokens..].to_vec();
+        }
+
+        for _ in 0..max_new_tokens-1 {
+
             let t = std::time::Instant::now();
-            let logits = self.forward(ids);
+            let logits = self.forward(&ids[ids.len()-1..], cache);
             eprintln!("n={:4}  {:.1} ms", ids.len(), t.elapsed().as_secs_f64() * 1000.0);
             let (next_token, _) = logits
                                             .iter()
@@ -135,6 +155,7 @@ impl Gpt2 {
                                                     (bi, bv)
                                                 }
                                             });
+            cache.update_len(1);
             ids.push(next_token as u32);    
 
             if next_token == 50256 || ids.len() == self.cfg.n_ctx {

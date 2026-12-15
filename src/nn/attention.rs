@@ -1,4 +1,4 @@
-use crate::nn::{Linear, activation::softmax, ops::dot};
+use crate::{kvcache::LayerCache, nn::{Linear, activation::softmax, ops::dot}};
 
 pub struct Attention {
     c_attn: Linear,
@@ -23,27 +23,49 @@ impl Attention {
         Attention { c_attn, c_proj, n_heads, head_dim: d / n_heads }
     }
 
-    pub fn forward(&self, x: &[f32], n_tokens: usize) -> Vec<f32> {
+    pub fn forward(
+        &self, 
+        x: &[f32], 
+        n_new: usize,
+        cache: &mut LayerCache,
+        start: usize
+    ) -> Vec<f32> {
         let hd = self.head_dim;
         let d = self.n_heads * self.head_dim;
         let scale = 1.0 / (hd as f32).sqrt();
+        let total_tokens = start + n_new;
 
-        let qkv = self.c_attn.forward(x, n_tokens);
-        let mut out = vec![0.0f32; n_tokens * d];
-        let mut scores = vec![0.0f32; n_tokens];
+        let qkv = self.c_attn.forward(x, n_new);
+        for i in 0..n_new {
+            let row = &qkv[i * 3 * d..(i+1) * 3 * d];
+
+            let k = &row[d..2*d];
+            let v = &row[2*d..3*d];
+
+            let pos = i + start;
+            cache.k[pos * d..(pos + 1) * d].copy_from_slice(k);
+            cache.v[pos * d..(pos + 1) * d].copy_from_slice(v);
+        }
+        
+
+        let mut out = vec![0.0f32; n_new * d];
+        let mut scores = vec![0.0f32; total_tokens];
 
         for h in 0..self.n_heads {
-            for i in 0..n_tokens {
+            for i in 0..n_new {
+                let pos = start + i;
                 let q = head_slice(&qkv, i, 0, h, d, hd);
-                for j in 0..=i {
-                    let k = head_slice(&qkv, j, 1, h, d, hd);
+                for j in 0..=pos {
+                    let offset = j * d + h * hd;
+                    let k = &cache.k[offset..offset + hd];
                     scores[j] = dot(q, k) * scale;
                 }
-                softmax(&mut scores[..=i]);
+                softmax(&mut scores[..=pos]);
 
                 let o = &mut out[i * d + h * hd.. i*d + (h+1) * hd];
-                for j in 0..=i {
-                    let v = head_slice(&qkv, j, 2, h, d, hd);
+                for j in 0..=pos {
+                    let offset = j * d + h * hd;
+                    let v = &cache.v[offset..offset+hd];
                     for k in 0..hd {
                         o[k] += scores[j] * v[k];
                     }
@@ -51,7 +73,7 @@ impl Attention {
 
             }
         }
-        self.c_proj.forward(&out, n_tokens)
+        self.c_proj.forward(&out, n_new)
     }
 }
 
@@ -74,7 +96,13 @@ mod tests {
             Linear::from_weights(wp, Some(bp), d, d),
             2,
         );
-        let out = attn.forward(&x, n);
+        let mut cache = crate::kvcache::KVCache::new(1, n, d);
+        let out = attn.forward(&x, n, &mut cache.layers[0], 0);
+        let qkv = attn.c_attn.forward(&x, n);
+        for i in 0..n {
+            assert_eq!(&cache.layers[0].k[i*d..(i+1)*d], &qkv[i*3*d+d..i*3*d+2*d]);
+            assert_eq!(&cache.layers[0].v[i*d..(i+1)*d], &qkv[i*3*d+2*d..(i+1)*3*d]);
+        }
         let expected = [0.482505, -0.302206, -0.014796, 0.622055,
                     -0.375071,  0.157579,  0.362757, -0.231902,
                         0.541178, -0.253555, -0.124262,  0.687688];

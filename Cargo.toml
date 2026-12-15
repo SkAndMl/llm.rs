@@ -6,6 +6,3 @@ edition = "2024"
 [dependencies]
 serde_json = "1.0.157"
 tiktoken-rs = "0.12.1"
-
-[build]
-rustflags = ["-C", "target-cpu=native"]
