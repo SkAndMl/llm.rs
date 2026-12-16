@@ -7,7 +7,6 @@ pub struct LayerNorm {
 
 impl LayerNorm {
     pub fn from_weights(weight: Vec<f32>, bias: Vec<f32>, dim: usize, eps: f32) -> Self {
-        
         assert!(weight.len() == dim);
         assert!(bias.len() == dim);
 
@@ -23,16 +22,16 @@ impl LayerNorm {
         assert_eq!(x.len() % self.dim, 0);
 
         for row in x.chunks_exact_mut(self.dim) {
-            let mean= row.iter().sum::<f32>() / self.dim as f32;
+            let mean = row.iter().sum::<f32>() / self.dim as f32;
             let var = row
-                        .iter()
-                        .map(|val| (val - mean) * (val - mean))
-                        .sum::<f32>() / self.dim as f32;
-            
+                .iter()
+                .map(|val| (val - mean) * (val - mean))
+                .sum::<f32>()
+                / self.dim as f32;
+
             let inv_std = 1.0 / (var + self.eps).sqrt();
-            
-            row
-                .iter_mut()
+
+            row.iter_mut()
                 .zip(self.weight.iter())
                 .zip(self.bias.iter())
                 .for_each(|((x, w), b)| {
@@ -40,7 +39,6 @@ impl LayerNorm {
                 });
         }
     }
-
 }
 
 #[cfg(test)]
@@ -62,17 +60,17 @@ mod tests {
 
         ln.forward(&mut x);
 
-        x
-        .iter()
-        .zip(x_norm.iter())
-        .enumerate()
-        .for_each(|(i, (x, x_n))| {
-            assert!(
-                (x - x_n).abs() < 1e-4,
-                "Mismatch at index: {}, expected: {}, got: {}",
-                i, x_n, x
-            );
-        });
-
+        x.iter()
+            .zip(x_norm.iter())
+            .enumerate()
+            .for_each(|(i, (x, x_n))| {
+                assert!(
+                    (x - x_n).abs() < 1e-4,
+                    "Mismatch at index: {}, expected: {}, got: {}",
+                    i,
+                    x_n,
+                    x
+                );
+            });
     }
 }

@@ -2,7 +2,7 @@ use super::{Linear, activation::gelu};
 
 pub struct MLP {
     c_fc: Linear,
-    c_proj: Linear
+    c_proj: Linear,
 }
 
 impl MLP {
@@ -21,7 +21,6 @@ impl MLP {
         x_down
     }
 }
-
 
 #[cfg(test)]
 mod tests {

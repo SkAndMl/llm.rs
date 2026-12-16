@@ -32,19 +32,32 @@ impl SafeTensors {
 
         let mut tensors = HashMap::new();
         for (name, info) in obj {
-            if name == "__metadata__" {continue;}
+            if name == "__metadata__" {
+                continue;
+            }
 
             let dtype = info["dtype"].as_str().ok_or("missing dtype")?.to_string();
             let shape = info["shape"]
-                                .as_array().ok_or("missing shape")?
-                                .iter()
-                                .map(|v| v.as_u64().map(|n| n as usize).ok_or("bad shape entry"))
-                                .collect::<Result<Vec<usize>, _>>()?;
-            let offsets = info["data_offsets"].as_array().ok_or("missing data_offsets")?;
+                .as_array()
+                .ok_or("missing shape")?
+                .iter()
+                .map(|v| v.as_u64().map(|n| n as usize).ok_or("bad shape entry"))
+                .collect::<Result<Vec<usize>, _>>()?;
+            let offsets = info["data_offsets"]
+                .as_array()
+                .ok_or("missing data_offsets")?;
             let start = offsets[0].as_u64().ok_or("bad offset")? as usize;
             let end = offsets[1].as_u64().ok_or("bad offset")? as usize;
 
-            tensors.insert(name.clone(), TensorInfo{dtype, shape, start, end});
+            tensors.insert(
+                name.clone(),
+                TensorInfo {
+                    dtype,
+                    shape,
+                    start,
+                    end,
+                },
+            );
         }
 
         let data = bytes[header_end..].to_vec();
@@ -56,21 +69,25 @@ impl SafeTensors {
     }
 
     pub fn get(&self, name: &str) -> Res<(Vec<f32>, &[usize])> {
-        let info = self.tensors.get(name)
-                                        .ok_or_else(|| format!("no tensor named {name}"))?;
+        let info = self
+            .tensors
+            .get(name)
+            .ok_or_else(|| format!("no tensor named {name}"))?;
         if info.dtype != "F32" {
             return Err(format!("{name}: expected F32, got {}", info.dtype).into());
         }
 
         let raw = &self.data[info.start..info.end];
         let values: Vec<f32> = raw
-                            .chunks_exact(4)
-                            .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
-                            .collect();
-        
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+            .collect();
+
         let expected: usize = info.shape.iter().product();
         if values.len() != expected {
-            return Err(format!("{name}: {} values but shape says {expected}", values.len()).into());
+            return Err(
+                format!("{name}: {} values but shape says {expected}", values.len()).into(),
+            );
         }
         Ok((values, &info.shape))
     }
@@ -125,6 +142,9 @@ mod tests {
 
     #[test]
     fn transpose_2x3() {
-        assert_eq!(transpose(&[1., 2., 3., 4., 5., 6.], 2, 3), vec![1., 4., 2., 5., 3., 6.]);
+        assert_eq!(
+            transpose(&[1., 2., 3., 4., 5., 6.], 2, 3),
+            vec![1., 4., 2., 5., 3., 6.]
+        );
     }
 }

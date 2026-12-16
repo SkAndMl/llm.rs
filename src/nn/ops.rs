@@ -21,5 +21,4 @@ pub fn dot(a: &[f32], b: &[f32]) -> f32 {
     }
 
     acc.iter().sum::<f32>() + tail_sum
-
 }
