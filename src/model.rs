@@ -124,6 +124,10 @@ impl Gpt2 {
     }
 
     pub fn generate(&self, ids: &mut Vec<u32>, max_new_tokens: usize, cache: &mut KVCache) -> Vec<u32> {
+        
+        assert!(max_new_tokens > 0);
+        assert!(ids.len() < self.cfg.n_ctx);
+
         let in_tokens = ids.len();
         let logits = self.forward(ids, cache);
         let (next_token, _) = logits
