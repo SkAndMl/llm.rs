@@ -16,6 +16,10 @@ impl Config {
     pub fn gpt2_small() -> Self {
         Config { n_layer:12, n_head: 12, d: 768, vocab: 50257, n_ctx: 1024 }
     }
+
+    pub fn gpt2_large() -> Self {
+        Config { n_layer: 36, n_head: 20, d: 1280, vocab: 50257, n_ctx: 1024 }
+    }
 }
 
 pub struct  Gpt2 {
