@@ -23,4 +23,9 @@ impl KVCache {
     pub fn update_len(&mut self, n: usize) {
         self.len += n;
     }
+
+    pub fn reset_cache(&mut self) {
+        self.len = 0;
+    }
+
 }
