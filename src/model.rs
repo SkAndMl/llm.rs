@@ -1,4 +1,4 @@
-use std::error::Error;
+use std::{error::Error, time};
 
 use crate::{
     kvcache::KVCache,
@@ -159,7 +159,10 @@ impl Gpt2 {
         assert!(ids.len() < self.cfg.n_ctx);
 
         let in_tokens = ids.len();
+        let start = time::Instant::now();
         let logits = self.forward(ids, cache);
+        let elapsed = start.elapsed();
+        println!("Prefill time: {:?}", elapsed);
         let (next_token, _) =
             logits
                 .iter()
@@ -174,13 +177,9 @@ impl Gpt2 {
         }
 
         for _ in 0..max_new_tokens - 1 {
-            let t = std::time::Instant::now();
+            let t = time::Instant::now();
             let logits = self.forward(&ids[ids.len() - 1..], cache);
-            eprintln!(
-                "n={:4}  {:.1} ms",
-                ids.len(),
-                t.elapsed().as_secs_f64() * 1000.0
-            );
+            println!("Decode time: {:?}", t.elapsed());
             let (next_token, _) =
                 logits
                     .iter()
