@@ -7,18 +7,14 @@ pub struct MLP {
 
 impl MLP {
     pub fn new(c_fc: Linear, c_proj: Linear) -> Self {
-        MLP {
-            c_fc: c_fc,
-            c_proj: c_proj,
-        }
+        MLP { c_fc, c_proj }
     }
 
     pub fn forward(&self, x: &[f32], n_tokens: usize) -> Vec<f32> {
         let mut x_up = self.c_fc.forward(x, n_tokens);
         gelu(&mut x_up);
-        let x_down = self.c_proj.forward(&x_up, n_tokens);
 
-        x_down
+        self.c_proj.forward(&x_up, n_tokens)
     }
 }
 

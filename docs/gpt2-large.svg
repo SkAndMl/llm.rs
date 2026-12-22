@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="810" viewBox="0 0 1200 810" role="img" aria-labelledby="title desc">
+<title id="title">GPT-2 Large on Apple M2</title>
+<desc id="desc">llm.rs decodes more tokens per second at every prompt length. Hugging Face has lower prefill latency from 16 tokens onward. Median of three trials.</desc>
+<rect width="1200" height="810" fill="#fcfbf8"/>
+<g font-family="Helvetica Neue, Arial, sans-serif" fill="#142c3f">
+<text x="48" y="68" font-size="42" font-weight="700">GPT-2 Large on Apple M2</text>
+<text x="50" y="110" font-size="22" fill="#466070">FP32 CPU inference   ·   Batch size 1   ·   Median of 3 runs</text>
+<rect x="826" y="45" width="23" height="23" rx="4" fill="#08776e"/>
+<text x="861" y="64" font-size="23" font-weight="600">llm.rs</text>
+<rect x="826" y="86" width="23" height="23" rx="4" fill="#b64b21"/>
+<text x="861" y="105" font-size="23" font-weight="600">Hugging Face</text>
+<path d="M48 146H1152 M48 710H1152" stroke="#bdc9c9" stroke-width="2"/>
+<g font-size="26" font-weight="700">
+<text x="48" y="195">Prompt</text>
+<text x="200" y="195">Cached decode</text>
+<text x="710" y="195">Prefill</text>
+</g>
+<g font-size="20" fill="#466070">
+<text x="48" y="226">tokens</text>
+<text x="200" y="226">tokens/s · higher is better</text>
+<text x="710" y="226">ms · lower is better</text>
+</g>
+<text x="112" y="296" text-anchor="end" font-size="26" font-weight="600">5</text>
+<rect x="200" y="260" width="336.95" height="24" rx="3" fill="#08776e"/>
+<text x="546.95" y="280" font-size="22" font-weight="500">11.55</text>
+<rect x="200" y="291" width="218.83" height="24" rx="3" fill="#b64b21"/>
+<text x="428.83" y="311" font-size="22" font-weight="500">7.50</text>
+<rect x="710" y="260" width="26.10" height="24" rx="3" fill="#08776e"/>
+<text x="746.10" y="280" font-size="22" font-weight="500">194</text>
+<rect x="710" y="291" width="32.83" height="24" rx="3" fill="#b64b21"/>
+<text x="752.83" y="311" font-size="22" font-weight="500">244</text>
+<text x="112" y="386" text-anchor="end" font-size="26" font-weight="600">16</text>
+<rect x="200" y="350" width="343.55" height="24" rx="3" fill="#08776e"/>
+<text x="553.55" y="370" font-size="22" font-weight="500">11.78</text>
+<rect x="200" y="381" width="219.13" height="24" rx="3" fill="#b64b21"/>
+<text x="429.13" y="401" font-size="22" font-weight="500">7.51</text>
+<rect x="710" y="350" width="46.29" height="24" rx="3" fill="#08776e"/>
+<text x="766.29" y="370" font-size="22" font-weight="500">344</text>
+<rect x="710" y="381" width="33.92" height="24" rx="3" fill="#b64b21"/>
+<text x="753.92" y="401" font-size="22" font-weight="500">252</text>
+<text x="112" y="476" text-anchor="end" font-size="26" font-weight="600">32</text>
+<rect x="200" y="440" width="350.00" height="24" rx="3" fill="#08776e"/>
+<text x="560.00" y="460" font-size="22" font-weight="500">12.00</text>
+<rect x="200" y="471" width="228.07" height="24" rx="3" fill="#b64b21"/>
+<text x="438.07" y="491" font-size="22" font-weight="500">7.82</text>
+<rect x="710" y="440" width="87.36" height="24" rx="3" fill="#08776e"/>
+<text x="807.36" y="460" font-size="22" font-weight="500">649</text>
+<rect x="710" y="471" width="36.33" height="24" rx="3" fill="#b64b21"/>
+<text x="756.33" y="491" font-size="22" font-weight="500">270</text>
+<text x="112" y="566" text-anchor="end" font-size="26" font-weight="600">64</text>
+<rect x="200" y="530" width="336.18" height="24" rx="3" fill="#08776e"/>
+<text x="546.18" y="550" font-size="22" font-weight="500">11.53</text>
+<rect x="200" y="561" width="182.14" height="24" rx="3" fill="#b64b21"/>
+<text x="392.14" y="581" font-size="22" font-weight="500">6.24</text>
+<rect x="710" y="530" width="174.86" height="24" rx="3" fill="#08776e"/>
+<text x="894.86" y="550" font-size="22" font-weight="500">1299</text>
+<rect x="710" y="561" width="63.25" height="24" rx="3" fill="#b64b21"/>
+<text x="783.25" y="581" font-size="22" font-weight="500">470</text>
+<text x="112" y="656" text-anchor="end" font-size="26" font-weight="600">128</text>
+<rect x="200" y="620" width="325.38" height="24" rx="3" fill="#08776e"/>
+<text x="535.38" y="640" font-size="22" font-weight="500">11.16</text>
+<rect x="200" y="651" width="188.17" height="24" rx="3" fill="#b64b21"/>
+<text x="398.17" y="671" font-size="22" font-weight="500">6.45</text>
+<rect x="710" y="620" width="348.69" height="24" rx="3" fill="#08776e"/>
+<text x="1068.69" y="640" font-size="22" font-weight="500">2590</text>
+<rect x="710" y="651" width="86.32" height="24" rx="3" fill="#b64b21"/>
+<text x="806.32" y="671" font-size="22" font-weight="500">641</text>
+<g font-size="20" fill="#466070">
+<text x="48" y="750">29 cached steps per run   ·   Forward calls only   ·   Single-threaded Rust</text>
+<text x="48" y="782">PyTorch used one intra-op thread. Apple Accelerate may use more cores.</text>
+</g>
+</g>
+</svg>

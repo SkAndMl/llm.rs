@@ -15,16 +15,15 @@ impl Linear {
         out_features: usize,
     ) -> Self {
         assert!(weights.len() == in_features * out_features);
-        match &bias {
-            Some(values) => assert!(values.len() == out_features),
-            None => {}
+        if let Some(values) = &bias {
+            assert!(values.len() == out_features)
         }
 
         Linear {
-            in_features: in_features,
-            out_features: out_features,
-            weights: weights,
-            bias: bias,
+            in_features,
+            out_features,
+            weights,
+            bias,
         }
     }
 
@@ -33,7 +32,7 @@ impl Linear {
         let mut out = vec![0.0; n_tokens * self.out_features];
 
         matmul(
-            &x,
+            x,
             &self.weights,
             &mut out,
             n_tokens,

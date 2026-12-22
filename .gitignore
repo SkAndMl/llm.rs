@@ -29,3 +29,6 @@ rustc-ice-*.txt
 /target
 
 *.safetensors
+__pycache__/
+.pytest_cache/
+.venv/

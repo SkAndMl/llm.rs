@@ -3,13 +3,10 @@ pub fn dot(a: &[f32], b: &[f32]) -> f32 {
 
     let mut acc = [0.0f32; 8];
 
-    let chunks_a = a.chunks_exact(8);
-    let chunks_b = b.chunks_exact(8);
+    let (chunks_a, tail_a) = a.as_chunks::<8>();
+    let (chunks_b, tail_b) = b.as_chunks::<8>();
 
-    let tail_a = chunks_a.remainder();
-    let tail_b = chunks_b.remainder();
-
-    for (ca, cb) in chunks_a.zip(chunks_b) {
+    for (ca, cb) in chunks_a.iter().zip(chunks_b) {
         for i in 0..8 {
             acc[i] += ca[i] * cb[i];
         }

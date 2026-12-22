@@ -59,19 +59,19 @@ impl Attention {
             for i in 0..n_new {
                 let pos = start + i;
                 let q = head_slice(&qkv, i, 0, h, d, hd);
-                for j in 0..=pos {
+                for (j, score) in scores[..=pos].iter_mut().enumerate() {
                     let offset = j * d + h * hd;
                     let k = &cache.k[offset..offset + hd];
-                    scores[j] = dot(q, k) * scale;
+                    *score = dot(q, k) * scale;
                 }
                 softmax(&mut scores[..=pos]);
 
                 let o = &mut out[i * d + h * hd..i * d + (h + 1) * hd];
-                for j in 0..=pos {
+                for (j, &score) in scores[..=pos].iter().enumerate() {
                     let offset = j * d + h * hd;
                     let v = &cache.v[offset..offset + hd];
                     for k in 0..hd {
-                        o[k] += scores[j] * v[k];
+                        o[k] += score * v[k];
                     }
                 }
             }
