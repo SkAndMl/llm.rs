@@ -54,7 +54,7 @@ mod tests {
         let mut x = vec![5., 6.];
         let eps = 1e-5;
 
-        let x_norm = vec![2., 6.];
+        let x_norm = [2., 6.];
 
         let ln = LayerNorm::from_weights(weight, bias, dim, eps);
 

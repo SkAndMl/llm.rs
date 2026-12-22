@@ -1,4 +1,4 @@
-const SQRT_2_OVER_PI: f32 = 0.7978845608;
+const SQRT_2_OVER_PI: f32 = 0.797_884_6;
 
 pub fn gelu(x: &mut [f32]) {
     x.iter_mut().for_each(|x| {
@@ -57,7 +57,7 @@ mod tests {
     fn test_softmax() {
         let mut x_small = vec![1., 2., 3.];
         let mut x_large = vec![1001., 1002., 1003.];
-        let expected = vec![0.090031, 0.244728, 0.665241];
+        let expected = [0.090031, 0.244728, 0.665241];
 
         softmax(&mut x_small);
         x_small.iter().zip(expected.iter()).for_each(|(a, b)| {

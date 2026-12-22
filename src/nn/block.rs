@@ -26,7 +26,7 @@ impl Block {
 
         let attn_out = self.attn.forward(&h, n_new, cache, start);
         x.iter_mut().zip(attn_out.iter()).for_each(|(x, y)| {
-            *x = *x + *y;
+            *x += *y;
         });
 
         let mut h = x.to_vec();
@@ -34,7 +34,7 @@ impl Block {
 
         let mlp_out = self.mlp.forward(&h, n_new);
         x.iter_mut().zip(mlp_out.iter()).for_each(|(x, y)| {
-            *x = *x + *y;
+            *x += *y;
         });
     }
 }
@@ -130,8 +130,8 @@ mod tests {
         let mut cache = crate::kvcache::KVCache::new(1, N, D);
         block(false).forward(&mut x, N, &mut cache.layers[0], 0);
         let expected = [
-            0.706812, 0.721337, 1.354260, 0.015506, -0.492785, -1.026660, -0.733032, -0.019868,
-            0.547989, 0.871087, 0.923289, 1.211750,
+            0.706812, 0.721337, 1.354_26, 0.015506, -0.492785, -1.026_66, -0.733032, -0.019868,
+            0.547989, 0.871087, 0.923289, 1.211_75,
         ];
         for (i, (a, b)) in x.iter().zip(expected.iter()).enumerate() {
             assert!((a - b).abs() < 1e-4, "idx {i}: got {a}, expected {b}");
