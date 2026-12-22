@@ -52,8 +52,8 @@ pub fn matmul(x: &[f32], w: &[f32], y: &mut [f32], M: usize, N: usize, K: usize)
 
     const KERNEL_SIZE: usize = 4;
 
-    for m in (0..M).step_by(KERNEL_SIZE) {
-        for n in (0..N).step_by(KERNEL_SIZE) {
+    for n in (0..N).step_by(KERNEL_SIZE) {
+        for m in (0..M).step_by(KERNEL_SIZE) {
             if m + KERNEL_SIZE <= M && n + KERNEL_SIZE <= N {
                 let input = std::array::from_fn(|i| {
                     &x[(m+i)*K..(m+i+1)*K]
