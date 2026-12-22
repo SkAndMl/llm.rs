@@ -1,4 +1,4 @@
-use crate::nn::ops::dot;
+use crate::matmul::matmul;
 
 pub struct Linear {
     in_features: usize,
@@ -32,23 +32,23 @@ impl Linear {
         assert!(x.len() == n_tokens * self.in_features);
         let mut out = vec![0.0; n_tokens * self.out_features];
 
-        for i in 0..n_tokens {
-            let x_row_start = i * self.in_features;
-            let x_row_end = x_row_start + self.in_features;
-            let x_row = &x[x_row_start..x_row_end];
-            for j in 0..self.out_features {
-                let w_row_start = j * self.in_features;
-                let w_row_end = w_row_start + self.in_features;
-                let w_row = &self.weights[w_row_start..w_row_end];
-                let mut acc = dot(x_row, w_row);
+        matmul(
+            &x,
+            &self.weights,
+            &mut out,
+            n_tokens,
+            self.out_features,
+            self.in_features,
+        );
 
-                if let Some(bias) = &self.bias {
-                    acc += bias[j];
+        if let Some(bias) = &self.bias {
+            for row in out.chunks_exact_mut(self.out_features) {
+                for (val, b) in row.iter_mut().zip(bias.iter()) {
+                    *val += *b;
                 }
-
-                out[i * self.out_features + j] = acc;
             }
         }
+
         out
     }
 

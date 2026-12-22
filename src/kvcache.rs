@@ -27,5 +27,4 @@ impl KVCache {
     pub fn reset_cache(&mut self) {
         self.len = 0;
     }
-
 }
