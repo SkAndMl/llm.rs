@@ -1,4 +1,4 @@
-use crate::{matmul::matmul, nn::ops::dot};
+use crate::matmul::matmul;
 
 pub struct Linear {
     in_features: usize,
@@ -49,23 +49,6 @@ impl Linear {
             }
         }
 
-        // for i in 0..n_tokens {
-        //     let x_row_start = i * self.in_features;
-        //     let x_row_end = x_row_start + self.in_features;
-        //     let x_row = &x[x_row_start..x_row_end];
-        //     for j in 0..self.out_features {
-        //         let w_row_start = j * self.in_features;
-        //         let w_row_end = w_row_start + self.in_features;
-        //         let w_row = &self.weights[w_row_start..w_row_end];
-        //         let mut acc = dot(x_row, w_row);
-
-        //         if let Some(bias) = &self.bias {
-        //             acc += bias[j];
-        //         }
-
-        //         out[i * self.out_features + j] = acc;
-        //     }
-        // }
         out
     }
 
