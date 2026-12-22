@@ -1,10 +1,10 @@
+import argparse
+from statistics import median
 from time import perf_counter
 
 import torch
 from llm_rs import LLM
 from transformers import AutoModelForCausalLM, AutoTokenizer
-
-torch.set_num_threads(1)
 
 p5 = "Hello, my name is"
 
@@ -25,122 +25,76 @@ p128 = (
 prompts = [p5, p16, p32, p64, p128]
 
 model_id = "openai-community/gpt2-large"
-tokenizer = AutoTokenizer.from_pretrained(model_id)
+revision = "32b71b12589c2f8d625668d2335a01cac3249519"
+DECODE_STEPS = 29
 
 
-def benchmark_rust():
-
+def rust_forward():
     model = LLM("model-large.safetensors", "large")
-    stats = {}
 
-    for prompt in prompts:
-        generated = []
-
-        ids: list[int] = tokenizer(prompt, return_tensors="pt").input_ids[0].tolist()
-        prompt_len = len(ids)
-        stats[prompt_len] = {}
-
-        # warmup
-        model.forward(ids)
-        model.reset_cache()
-
-        start = perf_counter()
+    def forward(ids, cache):
+        if cache is None:
+            model.reset_cache()
         logits = model.forward(ids)
-        elapsed = perf_counter() - start
-        stats[prompt_len]["prefill_time"] = elapsed
+        # The binding keeps the cache on the model.
+        return logits, model
 
-        generated.append(torch.tensor(logits).argmax(dim=-1).item())
-
-        decode_times = []
-
-        for _ in range(29):
-            start = perf_counter()
-            logits = model.forward(generated[-1:])
-            elapsed = perf_counter() - start
-
-            decode_times.append(elapsed)
-
-            generated.append(torch.tensor(logits).argmax(dim=-1).item())
-
-        stats[prompt_len]["decode_times"] = decode_times[:]
-        stats[prompt_len]["tok_per_s"] = len(decode_times) / sum(decode_times)
-        stats[prompt_len]["generated"] = tokenizer.decode(generated)
-
-    return stats
+    return forward
 
 
-def benchmark_hf():
-
+def hf_forward():
     model = AutoModelForCausalLM.from_pretrained(
-        model_id,
-        dtype=torch.float32,
+        model_id, revision=revision, dtype=torch.float32
     ).eval()
-    stats = {}
 
+    def forward(ids, cache):
+        out = model(ids, past_key_values=cache, use_cache=True, logits_to_keep=1)
+        return out.logits, out.past_key_values
+
+    return forward
+
+
+def measure(forward, ids):
+    start = perf_counter()
+    logits, cache = forward(ids, None)
+    prefill_ms = (perf_counter() - start) * 1000
+
+    decode_s = 0.0
+    for _ in range(DECODE_STEPS):
+        if isinstance(logits, list):
+            token = [torch.tensor(logits).argmax().item()]
+        else:
+            token = logits.argmax(dim=-1)
+        start = perf_counter()
+        logits, cache = forward(token, cache)
+        decode_s += perf_counter() - start
+    return prefill_ms, DECODE_STEPS / decode_s
+
+
+@torch.inference_mode()
+def benchmark(engine, runs):
+    torch.set_num_threads(1)
+    tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
+    forward = rust_forward() if engine == "rust" else hf_forward()
+    print("engine,tokens,run,prefill_ms,decode_tok_s", flush=True)
     for prompt in prompts:
-        ids = tokenizer(prompt, return_tensors="pt").input_ids
-        prompt_len = ids.shape[-1]
-        stats[prompt_len] = {}
-
-        generated = []
-
-        with torch.inference_mode():
-            # warmup
-            model(ids, use_cache=True, logits_to_keep=1)
-
-            start = perf_counter()
-
-            out = model(
-                ids,
-                use_cache=True,
-                logits_to_keep=1,
-            )
-
-            stats[prompt_len]["prefill_time"] = perf_counter() - start
-
-            cache = out.past_key_values
-            token = out.logits.argmax(dim=-1)
-            generated.append(token.item())
-
-            decode_times = []
-
-            for _ in range(29):
-                start = perf_counter()
-
-                out = model(
-                    token,
-                    past_key_values=cache,
-                    use_cache=True,
-                    logits_to_keep=1,
-                )
-
-                elapsed = perf_counter() - start
-                decode_times.append(elapsed)
-
-                cache = out.past_key_values
-                token = out.logits.argmax(dim=-1)
-                generated.append(token.item())
-
-            stats[prompt_len]["decode_times"] = decode_times[:]
-            stats[prompt_len]["tok_per_s"] = len(decode_times) / sum(decode_times)
-            stats[prompt_len]["generated"] = tokenizer.decode(generated)
-
-    return stats
+        ids = tokenizer.encode(prompt)
+        inputs = ids if engine == "rust" else torch.tensor([ids])
+        forward(inputs, None)  # warmup with an empty cache
+        samples = []
+        for i in range(1, runs + 1):
+            ms, rate = measure(forward, inputs)
+            samples.append((ms, rate))
+            print(f"{engine},{len(ids)},{i},{ms:.4f},{rate:.4f}", flush=True)
+        times, rates = zip(*samples)
+        print(f"{engine},{len(ids)},median,{median(times):.4f},{median(rates):.4f}", flush=True)
 
 
 if __name__ == "__main__":
-    import sys
-
-    if sys.argv[1] == "rust":
-        stats = benchmark_rust()
-    elif sys.argv[1] == "hf":
-        stats = benchmark_hf()
-    else:
-        raise ValueError()
-
-    for prompt_len in stats:
-        prefill_time = stats[prompt_len]["prefill_time"]
-        tok_per_s = stats[prompt_len]["tok_per_s"]
-        print(
-            f"Prompt len: {prompt_len}, prefill_time: {prefill_time * 1000:.4f}ms, tok/s: {tok_per_s:.2f}"
-        )
+    parser = argparse.ArgumentParser()
+    parser.add_argument("engine", choices=["rust", "hf"])
+    parser.add_argument("--runs", type=int, default=3)
+    args = parser.parse_args()
+    if args.runs < 1:
+        parser.error("--runs must be positive")
+    benchmark(args.engine, args.runs)
